@@ -3,10 +3,9 @@ import { getBlogPosts, type BlogArticleMetadata } from "@/lib/blog";
 
 function formatPublicationDate(date: string): string {
   return new Intl.DateTimeFormat("en-US", {
-    day: "numeric",
     month: "short",
     timeZone: "UTC",
-    year: "numeric",
+    day: "numeric",
   }).format(new Date(`${date}T00:00:00.000Z`));
 }
 
@@ -26,8 +25,8 @@ export default async function BlogPage() {
   const postsByYear = groupPostsByYear(posts);
 
   return (
-    <main className="px-6 pb-28 pt-32 sm:pb-36">
-      <div className="mx-auto max-w-[var(--content-width)]">
+    <main className="px-5 pb-28 pt-32 sm:px-8 sm:pb-36">
+      <div className="mx-auto max-w-5xl">
         <header className="max-w-3xl">
           <p className="text-sm font-medium tracking-[0.16em] text-[var(--muted)]">
             WRITING
@@ -42,50 +41,63 @@ export default async function BlogPage() {
           </p>
         </header>
 
-        <div className="mt-36 space-y-20 sm:mt-44 sm:space-y-28">
+        <div className="mt-28 space-y-20 sm:mt-36 sm:space-y-28">
           {[...postsByYear].map(([year, yearPosts]) => (
             <section key={year} aria-labelledby={`year-${year}`}>
-              <h2
-                id={`year-${year}`}
-                className="mb-6 text-sm font-medium tracking-[0.16em] text-[var(--muted)]"
-              >
-                {year}
-              </h2>
+              <div className="flex items-baseline justify-between gap-6 border-b border-[var(--border)] pb-4">
+                <h2
+                  id={`year-${year}`}
+                  className="text-sm font-medium tracking-[0.16em] text-[var(--muted)]"
+                >
+                  {year}
+                </h2>
+                <p className="text-sm text-[var(--subtle)]">
+                  {yearPosts.length}{" "}
+                  {yearPosts.length === 1 ? "article" : "articles"}
+                </p>
+              </div>
 
-              <div className="border-t border-[var(--border)]">
+              <div>
                 {yearPosts.map((post) => (
                   <Link
                     key={post.slug}
                     href={`/blog/${post.slug}`}
-                    className="group block border-b border-[var(--border)] transition-colors duration-200 md:hover:border-[var(--subtle)]"
+                    className="group block border-b border-[var(--border)]"
                   >
-                    <article className="py-10 sm:py-12">
-                      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:gap-10">
-                        <div className="max-w-3xl">
-                          <p className="text-xs font-medium uppercase tracking-[0.14em] text-[var(--muted)]">
-                            {post.category}
-                          </p>
-                          <h3 className="mt-4 text-2xl font-semibold leading-tight tracking-[-0.025em] opacity-90 transition-opacity duration-200 md:group-hover:opacity-100 sm:text-3xl">
+                    <article className="py-9 sm:py-11">
+                      <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_auto] md:gap-10">
+                        <div className="min-w-0">
+                          <h3 className="max-w-3xl text-2xl font-semibold leading-tight tracking-[-0.025em] transition-transform duration-200 ease-out motion-safe:md:group-hover:translate-x-1 sm:text-3xl">
                             {post.title}
                           </h3>
-                          <p className="mt-3 text-base leading-relaxed text-[var(--muted)] sm:text-lg">
+                          <p className="mt-4 max-w-2xl text-base leading-relaxed text-[var(--muted)] sm:text-lg">
                             {post.description}
                           </p>
-                          <p className="mt-5 text-sm text-[var(--subtle)]">
-                            <time dateTime={post.date}>
-                              {formatPublicationDate(post.date)}
-                            </time>
-                            <span aria-hidden="true"> · </span>
-                            {post.readingTimeMinutes} min read
-                          </p>
+                          <div className="mt-7 flex items-end justify-between gap-6 text-xs text-[var(--subtle)] sm:text-sm">
+                            <p className="min-w-0 uppercase tracking-[0.12em]">
+                              {post.category}
+                              <span aria-hidden="true" className="mx-2">
+                                ·
+                              </span>
+                              <span className="normal-case tracking-normal">
+                                {post.readingTimeMinutes} min read
+                              </span>
+                            </p>
+                            <span
+                              aria-hidden="true"
+                              className="shrink-0 text-base transition-transform duration-200 ease-out motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5 sm:text-lg"
+                            >
+                              ↗
+                            </span>
+                          </div>
                         </div>
 
-                        <span
-                          aria-hidden="true"
-                          className="hidden self-end text-xl transition-transform duration-200 group-hover:translate-x-1 md:block"
+                        <time
+                          dateTime={post.date}
+                          className="order-first text-sm text-[var(--subtle)] md:order-none md:pt-1"
                         >
-                          →
-                        </span>
+                          {formatPublicationDate(post.date)}
+                        </time>
                       </div>
                     </article>
                   </Link>
