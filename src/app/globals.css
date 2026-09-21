@@ -12,12 +12,12 @@
 
   --border: rgba(0, 0, 0, 0.08);
 
-  --content-width: 1200px;
-  --reading-width: 720px;
+  --content-width: 75rem;
+  max-width: 68ch;
 
-  --radius-sm: 12px;
-  --radius-md: 20px;
-  --radius-lg: 28px;
+  --radius-sm: 0.75rem;
+  --radius-md: 1.25rem;
+  --radius-lg: 1.75rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -64,6 +64,10 @@ a {
 
 .font-serif {
   font-family: var(--font-source-serif), Georgia, serif;
+}
+
+.font-geist {
+  font-family: var(--font-geist), Arial, Helvetica, sans-serif;
 }
 
 .font-mono {

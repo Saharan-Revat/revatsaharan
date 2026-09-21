@@ -1,13 +1,12 @@
 import { AboutPreview } from "@/components/about-preview";
 import { Footer } from "@/components/footer";
-import { Navbar } from "@/components/navbar";
 import { SelectedWriting } from "@/components/selected-writing";
 import { SelectedWork } from "@/components/selected-work";
+import Link from "next/link";
 
 export default function Home() {
   return (
     <>
-      <Navbar />
       <main>
         <section className="flex min-h-[78vh] items-center justify-center px-6 pt-20">
           <div className="mx-auto w-full max-w-5xl text-center">
@@ -24,9 +23,9 @@ export default function Home() {
             </p>
 
             <div className="mt-10 flex items-center justify-center gap-8 text-base font-medium">
-              <a href="/blog" className="transition-opacity hover:opacity-60">
+              <Link href="/blog" className="transition-opacity hover:opacity-60">
                 Read my writing →
-              </a>
+              </Link>
 
               <a
                 href="https://github.com/Saharan-Revat/"

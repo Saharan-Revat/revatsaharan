@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 export function Navbar() {
+  const pathname = usePathname();
+
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-[var(--border)] bg-[color:var(--background)]/80 backdrop-blur-xl">
       <nav className="mx-auto flex h-14 max-w-[var(--content-width)] items-center justify-between px-6">
@@ -28,17 +31,22 @@ export function Navbar() {
             Projects
           </Link>
 
-          <button
-            type="button"
+          <Link
+            href="/#about"
             className="transition-colors hover:text-[var(--foreground)]"
-            onClick={() =>
+            onClick={(event) => {
+              if (pathname !== "/") {
+                return;
+              }
+
+              event.preventDefault();
               document
                 .getElementById("about")
-                ?.scrollIntoView({ behavior: "smooth" })
-            }
+                ?.scrollIntoView({ behavior: "smooth" });
+            }}
           >
             About
-          </button>
+          </Link>
 
           <a
             href="https://github.com/Saharan-Revat/"

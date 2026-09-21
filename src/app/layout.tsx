@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Source_Serif_4 } from "next/font/google";
+import { Navbar } from "@/components/navbar";
 import "./globals.css";
 
 const geist = Geist({
@@ -36,6 +37,7 @@ export default function RootLayout({
       <body
         className={`${geist.variable} ${geistMono.variable} ${sourceSerif.variable}`}
       >
+        <Navbar />
         {children}
       </body>
     </html>

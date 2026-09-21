@@ -26,7 +26,7 @@ export function Footer() {
             <a href={githubUrl} target="_blank" rel="noreferrer" className="transition-colors hover:text-[var(--foreground)]">
               GitHub
             </a>
-            <a href="#" className="transition-colors hover:text-[var(--foreground)]">
+            <a href="https://www.linkedin.com/in/revat-saharan/" className="transition-colors hover:text-[var(--foreground)]" rel="noopener noreferrer" target="_blank">
               LinkedIn
             </a>
           </nav>
