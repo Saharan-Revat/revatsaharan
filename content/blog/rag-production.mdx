@@ -26,6 +26,16 @@ When an answer is wrong, the first useful question is whether the relevant conte
 
 Small details such as a changed chunk boundary or an unhandled `timeout` can affect user-facing behavior long before an offline metric moves.
 
+<Figure
+  src="/blog/rag-production/architecture.svg"
+  alt="Production RAG architecture"
+  caption="Request flow through the production RAG pipeline."
+/>
+
+<Callout type="warning" title="Production consideration">
+A successful retrieval request does not mean the retrieved context is useful to the generation step.
+</Callout>
+
 ```python
 def answer_question(question: str) -> str:
     context = retrieve(question)

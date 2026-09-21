@@ -1,11 +1,46 @@
 import { MDXRemote } from "next-mdx-remote/rsc";
 import { notFound } from "next/navigation";
 import remarkGfm from "remark-gfm";
+import rehypePrettyCode from "rehype-pretty-code";
+import type { Element, Root, Text } from "hast";
+import { visit } from "unist-util-visit";
 import { ArticleProse } from "@/components/article-prose";
 import { mdxComponents } from "@/components/mdx-components";
 import { getBlogPostBySlug, getBlogPosts } from "@/lib/blog";
 
 export const dynamicParams = false;
+
+function rehypeCodeTitle() {
+  return (tree: Root) => {
+    visit(tree, "element", (node: Element, index, parent) => {
+      if (
+        !parent ||
+        index === undefined ||
+        node.properties?.["data-rehype-pretty-code-title"] === undefined
+      ) {
+        return;
+      }
+
+      const nextNode = parent.children[index + 1];
+
+      if (
+        !nextNode ||
+        nextNode.type !== "element" ||
+        nextNode.tagName !== "pre"
+      ) {
+        return;
+      }
+
+      const title = node.children
+        .filter((child): child is Text => child.type === "text")
+        .map((child) => child.value)
+        .join("");
+
+      nextNode.properties["data-code-title"] = title;
+      parent.children.splice(index, 1);
+    });
+  };
+}
 
 function formatPublicationDate(date: string): string {
   return new Intl.DateTimeFormat("en-US", {
@@ -57,7 +92,24 @@ export default async function BlogPostPage({
           <MDXRemote
             source={post.content}
             components={mdxComponents}
-            options={{ mdxOptions: { remarkPlugins: [remarkGfm] } }}
+            options={{
+              mdxOptions: {
+                remarkPlugins: [remarkGfm],
+                rehypePlugins: [
+                  [
+                    rehypePrettyCode,
+                    {
+                      keepBackground: false,
+                      theme: {
+                        dark: "github-dark",
+                        light: "github-light",
+                      },
+                    },
+                  ],
+                  rehypeCodeTitle,
+                ],
+              },
+            }}
           />
         </ArticleProse>
       </article>

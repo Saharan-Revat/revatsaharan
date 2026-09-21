@@ -1,0 +1,43 @@
+<svg width="1600" height="520" viewBox="0 0 1600 520" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .background { fill: #FFFFFF; }
+    .foreground { fill: #1D1D1F; }
+    .muted { fill: #6E6E73; }
+    .stroke { stroke: #6E6E73; }
+    .arrow { stroke: #1D1D1F; }
+    @media (prefers-color-scheme: dark) {
+      .background { fill: #000000; }
+      .foreground { fill: #F5F5F7; }
+      .muted { fill: #A1A1A6; }
+      .stroke { stroke: #A1A1A6; }
+      .arrow { stroke: #F5F5F7; }
+    }
+  </style>
+  <rect class="background" width="1600" height="520"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text class="foreground" x="800" y="72" text-anchor="middle" font-size="28" font-weight="600">Production RAG request flow</text>
+    <g class="stroke" stroke-width="2">
+      <rect x="80" y="190" width="220" height="110" rx="12" class="background"/>
+      <rect x="350" y="190" width="220" height="110" rx="12" class="background"/>
+      <rect x="620" y="190" width="220" height="110" rx="12" class="background"/>
+      <rect x="890" y="190" width="220" height="110" rx="12" class="background"/>
+      <rect x="1160" y="190" width="220" height="110" rx="12" class="background"/>
+      <path class="arrow" d="M300 245H350M570 245H620M840 245H890M1110 245H1160" stroke-width="3"/>
+      <path class="arrow" d="M337 233L350 245L337 257M607 233L620 245L607 257M877 233L890 245L877 257M1147 233L1160 245L1147 257" stroke-width="3"/>
+    </g>
+    <g class="foreground" text-anchor="middle" font-size="24" font-weight="600">
+      <text x="190" y="254">Query</text>
+      <text x="460" y="254">Retriever</text>
+      <text x="730" y="254">Reranker</text>
+      <text x="1000" y="254">LLM</text>
+      <text x="1270" y="254">Response</text>
+    </g>
+    <g class="muted" text-anchor="middle" font-size="18">
+      <text x="190" y="347">user request</text>
+      <text x="460" y="347">candidate context</text>
+      <text x="730" y="347">relevant context</text>
+      <text x="1000" y="347">grounded generation</text>
+      <text x="1270" y="347">answer to user</text>
+    </g>
+  </g>
+</svg>

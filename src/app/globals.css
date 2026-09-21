@@ -73,3 +73,38 @@ a {
 .font-mono {
   font-family: var(--font-geist-mono), monospace;
 }
+
+[data-rehype-pretty-code-figure] code span {
+  color: var(--shiki-light) !important;
+}
+
+[data-rehype-pretty-code-figure] pre code {
+  display: grid;
+  min-width: max-content;
+  background: transparent;
+  padding: 0;
+}
+
+[data-rehype-pretty-code-title] {
+  margin-top: 2.5rem;
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--surface);
+  padding: 0.75rem 1.25rem;
+  color: var(--muted);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.75rem;
+}
+
+[data-rehype-pretty-code-title] + pre {
+  margin-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-rehype-pretty-code-figure] code span {
+    color: var(--shiki-dark) !important;
+  }
+}
