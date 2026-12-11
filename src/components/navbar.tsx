@@ -4,6 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
+const githubUrl = "https://github.com/Saharan-Revat/";
+const linkedinUrl = "https://www.linkedin.com/in/revat-saharan/";
+
 export function Navbar() {
   const pathname = usePathname();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -58,7 +61,16 @@ export function Navbar() {
           </Link>
 
           <a
-            href="https://github.com/Saharan-Revat/"
+            href={linkedinUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="transition-colors hover:text-[var(--foreground)]"
+          >
+            LinkedIn ↗
+          </a>
+
+          <a
+            href={githubUrl}
             target="_blank"
             rel="noreferrer"
             className="transition-colors hover:text-[var(--foreground)]"
@@ -110,7 +122,17 @@ export function Navbar() {
             </Link>
 
             <a
-              href="https://github.com/Saharan-Revat/"
+              href={linkedinUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="py-3 transition-colors hover:text-[var(--foreground)]"
+              onClick={closeMenu}
+            >
+              LinkedIn ↗
+            </a>
+
+            <a
+              href={githubUrl}
               target="_blank"
               rel="noreferrer"
               className="py-3 transition-colors hover:text-[var(--foreground)]"

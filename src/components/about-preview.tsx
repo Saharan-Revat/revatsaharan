@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 export function AboutPreview() {
   return (
     <section id="about" className="px-6 py-28 sm:py-36">
@@ -21,12 +19,14 @@ export function AboutPreview() {
             applications beyond prototypes.
           </p>
 
-          <Link
-            href="/about"
+          <a
+            href="https://www.linkedin.com/in/revat-saharan/"
+            target="_blank"
+            rel="noreferrer"
             className="mt-10 inline-block text-sm font-medium transition-opacity hover:opacity-60"
           >
-            More about me →
-          </Link>
+            More about me on LinkedIn ↗
+          </a>
         </div>
       </div>
     </section>
