@@ -1,0 +1,105 @@
+---
+title: Designing a RAG Assistant to Fail Honestly
+description: Citation checks, a third answer status, provider failover and degraded retrieval. The parts of LectureLens that exist because something broke, and why each one is about not pretending.
+date: 2026-12-11
+category: Production AI
+featured: true
+---
+
+Getting the happy path of [LectureLens](/projects/lecturelens) working took about a day. You ask a question about MIT's linear algebra course, it finds the relevant lecture captions, and it answers with citations that jump the video to the right moment.
+
+Almost everything after that day was about failure: quotas running out, providers erroring, the database dropping connections, and the model producing things that looked like answers but weren't. Looking back, most of the fixes follow one rule. When something goes wrong, the system should say so, not produce something that looks fine.
+
+## A citation is a claim, so check it
+
+Every answer must cite the numbered excerpts it was given, like `[2]`. The model doesn't always comply. It groups citations as `[4, 6]`, which the UI can't make clickable, and sometimes it cites `[9]` when it only received six excerpts.
+
+The second one is the dangerous one. A citation to an excerpt that doesn't exist looks exactly like a real one. So after generation, the answer goes through a validation step:
+
+```python title="rag.py"
+# models often group citations: "[4, 6]" -> "[4][6]"
+text = re.sub(r"\[(\d+(?:\s*[,;]\s*\d+)+)\]",
+              lambda g: "".join(f"[{n}]" for n in re.findall(r"\d+", g.group(1))), text)
+used = sorted({int(n) for n in re.findall(r"\[(\d+)\]", text)})
+valid = [n for n in used if 1 <= n <= len(hits)]
+for bad in set(used) - set(valid):  # hallucinated citation numbers
+    text = text.replace(f"[{bad}]", "")
+if status == "answered" and not valid:
+    status = "clarify"  # an uncited "answer" isn't grounded
+```
+
+The last two lines matter most. If the model says it answered but no valid citation is left, the response isn't treated as an answer. Something fluent with no source behind it is exactly what this product exists to avoid.
+
+This check has a real limit, and I want to be clear about it: it verifies that a citation points at a real excerpt, not that the excerpt supports the sentence. That needs answer-level evaluation, which LectureLens doesn't have yet.
+
+## "I don't know" shouldn't be a dead end
+
+The first version had two outcomes: answer, or refuse. The refusals were honest but useless. A student who asked about something in lecture 24, phrased in a way retrieval didn't match, just got "not in the course".
+
+There are really two different kinds of "no". A question about tuition dates is not about the course, and the right reply is a clear refusal. A question about linear algebra that the retrieved excerpts don't answer is different: the material probably exists, and we failed to find it. So the model now chooses between three statuses:
+
+- `answered`: grounded in the excerpts, with citations.
+- `clarify`: about the course, but the excerpts don't answer it. Ask which lecture the student means.
+- `off_topic`: not about this course. Say so plainly.
+
+With `clarify`, the API attaches up to four lectures as clickable options: the one the student named, the ones cited in the previous answer, then the best matches from a fresh course-wide search. If the student picks one and the answer still isn't there, the assistant says so and suggests other lectures, rather than asking the same question again.
+
+## The bug the fallback hid
+
+Answers were originally returned as JSON with a status field and an answer field. That worked until the answers contained math. Linear algebra answers are full of LaTeX like `\lambda`, and a stray backslash is an invalid escape in JSON.
+
+What made this nasty is that nothing visibly failed. The LLM layer treats malformed JSON as a failure, retries, and then fails over to the second provider. So math-heavy questions were quietly being answered by the fallback model, and the student still got an answer.
+
+The fix was to stop asking for JSON. Answers now start with a plain status line:
+
+```text
+STATUS: answered
+The nullspace of $A$ contains every $x$ with $Ax = 0$ [2]...
+```
+
+The lesson I took from it is about failover in general: it's good at keeping the product up, and just as good at hiding bugs. Every response logs which provider answered, so a rising share of fallback answers is something to investigate, not something to be glad was handled.
+
+## Failover that doesn't make things worse
+
+Gemini is the primary model and Groq is the fallback. Each provider gets a short retry for transient errors, but not for quota errors:
+
+```python title="llm.py (simplified)"
+for name, fn, model in chain:
+    for attempt in range(2):
+        try:
+            text = fn(system, user, model, as_json)
+            if as_json:
+                json.loads(text)  # malformed JSON counts as a failure -> retry/failover
+            return LLMResult(text, name, model, ...)
+        except Exception as e:
+            if _is_quota(e):
+                break  # don't hammer a rate-limited provider; fail over now
+            time.sleep(0.5 * (attempt + 1))
+```
+
+Retrying a rate-limited provider only adds latency and burns more of a quota that's already gone. An environment flag forces the primary to fail, so the failover path can be tested on purpose instead of discovered by accident.
+
+## Degrade visibly
+
+Retrieval combines vector search with keyword search. Vector search needs the embedding API to embed each question, and on a free tier that API can be out of quota or down.
+
+Instead of failing the whole request, retrieval falls back to keyword search alone and reports `mode="keyword"`. That mode is logged with the request, and answers produced in degraded mode are not cached. Otherwise a worse answer, produced during an outage, would keep being served after the API recovered.
+
+The same thinking applies to the question-rewrite step, which translates questions to English and resolves follow-ups. If it fails, the request continues with the raw question and a regex that still extracts "lecture 24 at 27:00". The rewrite makes answers better; it isn't allowed to make them impossible.
+
+## The failure that only showed up after idle time
+
+After the demo sat unused for a while, the first question returned "the assistant is temporarily unavailable". Neon, the serverless Postgres host, closes idle connections, and the connection pool was handing out a connection that was already dead.
+
+The fix has four parts: check each connection before handing it out, recycle idle connections early, turn on TCP keepalives, and retry a query once on a dropped connection, since the pool replaces it. I verified it by killing a live database connection mid-session and checking the next question still worked. That last step is the one I'd skip if I were in a hurry, and it's the one that shows the fix is real.
+
+## What ties these together
+
+None of these fixes make LectureLens smarter. They make it more honest about what it knows and about what state it's in:
+
+- An answer without a valid citation is not an answer.
+- "I couldn't find it" and "that's not about this course" are different replies.
+- A fallback that hides a bug is a bug.
+- A degraded response is logged as degraded and isn't kept around.
+
+The biggest gap left is the one I mentioned at the start: checking that a cited excerpt actually supports the sentence citing it. That's the next thing I'd build. The rest of the implementation is [on GitHub](https://github.com/Saharan-Revat/LectureLens).

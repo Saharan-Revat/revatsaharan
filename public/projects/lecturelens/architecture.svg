@@ -1,0 +1,65 @@
+<svg width="1400" height="380" viewBox="0 0 1400 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="LectureLens request flow">
+  <style>
+    .bg { fill: #FFFFFF; }
+    .fg { fill: #1D1D1F; }
+    .muted { fill: #6E6E73; }
+    .subtle { fill: #86868B; }
+    .node { fill: #F5F5F7; stroke: #D2D2D7; }
+    .dep { fill: #FFFFFF; stroke: #D2D2D7; stroke-dasharray: 6 6; }
+    .line { stroke: #1D1D1F; }
+    .faint { stroke: #AEAEB2; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #000000; }
+      .fg { fill: #F5F5F7; }
+      .muted { fill: #A1A1A6; }
+      .node { fill: #161617; stroke: #3A3A3C; }
+      .dep { fill: #000000; stroke: #3A3A3C; }
+      .line { stroke: #F5F5F7; }
+      .faint { stroke: #636366; }
+    }
+  </style>
+
+  <rect class="bg" width="1400" height="380"/>
+  <g font-family="Geist, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif">
+    <rect class="node" x="14" y="30" width="240" height="150" rx="14" stroke-width="1.5"/>
+    <text class="fg" x="134.0" y="88" text-anchor="middle" font-size="25" font-weight="600">Question</text>
+    <text class="muted" x="134.0" y="128" text-anchor="middle" font-size="18">+ recent turns</text>
+    <text class="muted" x="134.0" y="155" text-anchor="middle" font-size="18">+ cited lectures</text>
+    <path class="line" d="M260 105.0H290M281 97.0L290 105.0L281 113.0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="faint" d="M134.0 180V260" stroke-width="1.5" stroke-dasharray="4 5"/>
+    <rect class="dep" x="14" y="260" width="240" height="92" rx="14" stroke-width="1.5"/>
+    <text class="fg" x="134.0" y="298" text-anchor="middle" font-size="19" font-weight="600">Guards</text>
+    <text class="muted" x="134.0" y="326" text-anchor="middle" font-size="17">rate limit · cache</text>
+    <rect class="node" x="297" y="30" width="240" height="150" rx="14" stroke-width="1.5"/>
+    <text class="fg" x="417.0" y="88" text-anchor="middle" font-size="25" font-weight="600">Rewrite</text>
+    <text class="muted" x="417.0" y="128" text-anchor="middle" font-size="18">language, follow-ups,</text>
+    <text class="muted" x="417.0" y="155" text-anchor="middle" font-size="18">lecture &amp; timestamp</text>
+    <path class="line" d="M543 105.0H573M564 97.0L573 105.0L564 113.0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect class="node" x="580" y="30" width="240" height="150" rx="14" stroke-width="1.5"/>
+    <text class="fg" x="700.0" y="88" text-anchor="middle" font-size="25" font-weight="600">Hybrid retrieval</text>
+    <text class="muted" x="700.0" y="128" text-anchor="middle" font-size="18">dense + keyword,</text>
+    <text class="muted" x="700.0" y="155" text-anchor="middle" font-size="18">weighted RRF</text>
+    <path class="line" d="M826 105.0H856M847 97.0L856 105.0L847 113.0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="faint" d="M700.0 180V260" stroke-width="1.5" stroke-dasharray="4 5"/>
+    <rect class="dep" x="580" y="260" width="240" height="92" rx="14" stroke-width="1.5"/>
+    <text class="fg" x="700.0" y="298" text-anchor="middle" font-size="19" font-weight="600">Neon Postgres</text>
+    <text class="muted" x="700.0" y="326" text-anchor="middle" font-size="17">pgvector · full-text</text>
+    <rect class="node" x="863" y="30" width="240" height="150" rx="14" stroke-width="1.5"/>
+    <text class="fg" x="983.0" y="88" text-anchor="middle" font-size="25" font-weight="600">Grounded answer</text>
+    <text class="muted" x="983.0" y="128" text-anchor="middle" font-size="18">numbered excerpts,</text>
+    <text class="muted" x="983.0" y="155" text-anchor="middle" font-size="18">must cite [n]</text>
+    <path class="line" d="M1109 105.0H1139M1130 97.0L1139 105.0L1130 113.0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="faint" d="M983.0 180V260" stroke-width="1.5" stroke-dasharray="4 5"/>
+    <rect class="dep" x="863" y="260" width="240" height="92" rx="14" stroke-width="1.5"/>
+    <text class="fg" x="983.0" y="298" text-anchor="middle" font-size="19" font-weight="600">Gemini</text>
+    <text class="muted" x="983.0" y="326" text-anchor="middle" font-size="17">fails over to Groq</text>
+    <rect class="node" x="1146" y="30" width="240" height="150" rx="14" stroke-width="1.5"/>
+    <text class="fg" x="1266.0" y="88" text-anchor="middle" font-size="25" font-weight="600">Validate</text>
+    <text class="muted" x="1266.0" y="128" text-anchor="middle" font-size="18">drop invalid citations,</text>
+    <text class="muted" x="1266.0" y="155" text-anchor="middle" font-size="18">uncited → clarify</text>
+    <path class="faint" d="M1266.0 180V260" stroke-width="1.5" stroke-dasharray="4 5"/>
+    <rect class="dep" x="1146" y="260" width="240" height="92" rx="14" stroke-width="1.5"/>
+    <text class="fg" x="1266.0" y="298" text-anchor="middle" font-size="19" font-weight="600">Status</text>
+    <text class="muted" x="1266.0" y="326" text-anchor="middle" font-size="16">answered · clarify · off_topic</text>
+  </g>
+</svg>

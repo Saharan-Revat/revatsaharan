@@ -1,0 +1,49 @@
+<svg width="800" height="448" viewBox="0 0 800 448" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Retrieval benchmark results">
+  <style>
+    .bg { fill: #FFFFFF; }
+    .fg { fill: #1D1D1F; }
+    .muted { fill: #6E6E73; }
+    .subtle { fill: #86868B; }
+    .bar { fill: #1D1D1F; }
+    .bar2 { fill: #C7C7CC; }
+    .node { fill: #F5F5F7; stroke: #D2D2D7; }
+    .dep { fill: #FFFFFF; stroke: #D2D2D7; stroke-dasharray: 6 6; }
+    .line { stroke: #1D1D1F; }
+    .faint { stroke: #AEAEB2; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #000000; }
+      .fg { fill: #F5F5F7; }
+      .muted { fill: #A1A1A6; }
+      .bar { fill: #1D1D1F; }
+    .bar2 { fill: #C7C7CC; }
+    .bar { fill: #F5F5F7; }
+      .bar2 { fill: #48484A; }
+      .node { fill: #161617; stroke: #3A3A3C; }
+      .dep { fill: #000000; stroke: #3A3A3C; }
+      .line { stroke: #F5F5F7; }
+      .faint { stroke: #636366; }
+    }
+  </style>
+
+  <rect class="bg" width="800" height="448"/>
+  <g font-family="Geist, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif">
+    <text class="subtle" x="20" y="26" font-size="17" letter-spacing="1.5">MRR@10 (BAR)</text>
+    <text class="subtle" x="780" y="26" text-anchor="end" font-size="17" letter-spacing="1.5">HIT@5</text>
+    <text class="fg" x="20" y="70" font-size="22" font-weight="500">Keyword (BM25)</text>
+    <text class="muted" x="780" y="70" text-anchor="end" font-size="22">0.73</text>
+    <rect class="bar2" x="20" y="86" width="294" height="30" rx="6"/>
+    <text class="muted" x="326" y="109" font-size="21" font-weight="400">0.46</text>
+    <text class="fg" x="20" y="174" font-size="22" font-weight="500">Dense (Gemini embeddings)</text>
+    <text class="muted" x="780" y="174" text-anchor="end" font-size="22">1.00</text>
+    <rect class="bar2" x="20" y="190" width="608" height="30" rx="6"/>
+    <text class="muted" x="640" y="213" font-size="21" font-weight="400">0.95</text>
+    <text class="fg" x="20" y="278" font-size="22" font-weight="500">Hybrid, equal weights</text>
+    <text class="muted" x="780" y="278" text-anchor="end" font-size="22">0.97</text>
+    <rect class="bar2" x="20" y="294" width="480" height="30" rx="6"/>
+    <text class="muted" x="512" y="317" font-size="21" font-weight="400">0.75</text>
+    <text class="fg" x="20" y="382" font-size="22" font-weight="600">Hybrid, keyword weight 0.25</text>
+    <text class="fg" x="780" y="382" text-anchor="end" font-size="22">1.00</text>
+    <rect class="bar" x="20" y="398" width="570" height="30" rx="6"/>
+    <text class="fg" x="602" y="421" font-size="21" font-weight="600">0.89</text>
+  </g>
+</svg>

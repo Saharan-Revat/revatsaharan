@@ -1,46 +1,10 @@
-import { MDXRemote } from "next-mdx-remote/rsc";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import remarkGfm from "remark-gfm";
-import rehypePrettyCode from "rehype-pretty-code";
-import type { Element, Root, Text } from "hast";
-import { visit } from "unist-util-visit";
 import { ArticleProse } from "@/components/article-prose";
-import { mdxComponents } from "@/components/mdx-components";
+import { MdxContent } from "@/components/mdx-content";
 import { getBlogPostBySlug, getBlogPosts } from "@/lib/blog";
 
 export const dynamicParams = false;
-
-function rehypeCodeTitle() {
-  return (tree: Root) => {
-    visit(tree, "element", (node: Element, index, parent) => {
-      if (
-        !parent ||
-        index === undefined ||
-        node.properties?.["data-rehype-pretty-code-title"] === undefined
-      ) {
-        return;
-      }
-
-      const nextNode = parent.children[index + 1];
-
-      if (
-        !nextNode ||
-        nextNode.type !== "element" ||
-        nextNode.tagName !== "pre"
-      ) {
-        return;
-      }
-
-      const title = node.children
-        .filter((child): child is Text => child.type === "text")
-        .map((child) => child.value)
-        .join("");
-
-      nextNode.properties["data-code-title"] = title;
-      parent.children.splice(index, 1);
-    });
-  };
-}
 
 function formatPublicationDate(date: string): string {
   return new Intl.DateTimeFormat("en-US", {
@@ -54,6 +18,16 @@ function formatPublicationDate(date: string): string {
 export async function generateStaticParams() {
   const posts = await getBlogPosts();
   return posts.map(({ slug }) => ({ slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const post = await getBlogPostBySlug((await params).slug);
+
+  return post ? { title: post.title, description: post.description } : {};
 }
 
 export default async function BlogPostPage({
@@ -89,28 +63,7 @@ export default async function BlogPostPage({
 
       <article className="mt-20 sm:mt-24">
         <ArticleProse>
-          <MDXRemote
-            source={post.content}
-            components={mdxComponents}
-            options={{
-              mdxOptions: {
-                remarkPlugins: [remarkGfm],
-                rehypePlugins: [
-                  [
-                    rehypePrettyCode,
-                    {
-                      keepBackground: false,
-                      theme: {
-                        dark: "github-dark",
-                        light: "github-light",
-                      },
-                    },
-                  ],
-                  rehypeCodeTitle,
-                ],
-              },
-            }}
-          />
+          <MdxContent source={post.content} />
         </ArticleProse>
       </article>
     </main>

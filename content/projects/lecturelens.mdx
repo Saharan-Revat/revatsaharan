@@ -1,0 +1,102 @@
+---
+title: LectureLens
+description: A multilingual teaching assistant for recorded lectures. Every answer cites the exact lecture moment or PDF page it came from.
+date: 2026-12-11
+category: Retrieval-augmented generation
+stack: Python · FastAPI · Postgres + pgvector · Gemini · Groq · Next.js
+github: https://github.com/Saharan-Revat/LectureLens
+demo: https://lecture-lens-delta.vercel.app
+cover: /projects/lecturelens/architecture.svg
+coverMobile: /projects/lecturelens/architecture-mobile.svg
+coverAlt: LectureLens request flow. A question is rewritten, searched with hybrid retrieval over Postgres, answered from numbered excerpts by Gemini with Groq as fallback, and validated into answered, clarify or off_topic.
+featured: true
+---
+
+## Problem
+
+Students in online courses rewatch hour-long lectures to find a two-minute explanation, and many of them are doing it in their second language. A general chatbot can explain linear algebra, but it can't tell you where in *this* course the professor covered it, and it will happily answer from outside the material.
+
+LectureLens answers questions about one course using only that course's material. The demo course is MIT 18.06 Linear Algebra: 35 video lectures plus problem sets, exams and notes. Every claim in an answer cites a source. Video citations seek the embedded player to the timestamp; PDF citations open the page.
+
+## Why it's harder than it looks
+
+The course material comes in forms that don't line up with each other or with how students ask:
+
+- **Speech, notes and typed questions write math differently.** The professor says "A transpose A", the notes print `AᵀA`, and students type `A^T A`.
+- **The PDFs are TeX output.** Plain text extraction turns the norm bars in `‖v‖` into `kvk` and puts superscripts and matrix entries on their own lines.
+- **Students ask in Hindi, Spanish and other languages,** but the course and the full-text index are English.
+- **Questions point at places, not topics:** "in lecture 24 at 27:00, what is ucal?" The word "Ucal" is written on the board but spoken as "u Cal".
+
+## Architecture
+
+<Figure
+  src="/projects/lecturelens/architecture.svg"
+  mobileSrc="/projects/lecturelens/architecture-mobile.svg"
+  alt="LectureLens request flow. A question passes guards, is rewritten into an English search query, retrieved with weighted hybrid search over Postgres, answered from numbered excerpts by Gemini with Groq as fallback, and validated into one of three statuses."
+  caption="One request, from question to validated answer, with the services each step depends on."
+/>
+
+**Ingestion runs offline.** Caption files (WebVTT) are merged into windows of about 220 words with a 40-word overlap, so an explanation that crosses a boundary is still retrievable, and each chunk keeps the start time of its first cue. PDFs go through a math-aware parser. Everything is embedded with Gemini (768 dimensions) and stored in Postgres with pgvector and a full-text index: 1,348 chunks, 1,068 from video and 280 from PDFs.
+
+**Each request** goes through four steps:
+
+1. **Rewrite.** A fast model detects the language, resolves follow-ups ("why does *it* have eigenvalue 1?") from recent turns, pulls out a lecture number and timestamp if there is one, and produces an English search query.
+2. **Retrieve.** Dense and keyword results are fused with weighted Reciprocal Rank Fusion. A named lecture restricts the search; a named moment pins that caption chunk first; lectures cited in the previous answer get a ranking boost.
+3. **Answer.** The model may only use the numbered excerpts and must cite them. It returns one of three statuses: `answered`, `clarify` or `off_topic`.
+4. **Validate.** Citations to excerpts that don't exist are removed, and an "answer" with no valid citations is downgraded to `clarify`.
+
+## Key decisions
+
+**Keyword search gets a quarter of the weight.** The usual advice is equal-weight hybrid search. On my benchmark it lowered MRR@10 from 0.95 (dense alone) to 0.75. I ship keyword search at weight 0.25. I wrote up the whole comparison in [Equal-Weight Hybrid Search Made My Retrieval Worse](/blog/hybrid-search-weighting).
+
+**Translate the query, not the course.** Raw Hindi and Spanish questions got 0% hit@5 from keyword search, because the index is English. Instead of building a multilingual index, the rewrite step produces an English query, and the answer is written back in the student's language with the English term in parentheses, for example "espacio nulo (null space)", so it still matches the lectures and exams.
+
+**Fix math at ingestion.** The PDF parser reads every text span with its font and bounding box, repairs glyphs by font (in TeX's math symbol font, `k` is really `‖`), and rebuilds lines by position, so matrices come out row by row. A small normalization layer maps spoken and typed forms to one canonical form and adds spoken aliases next to symbols in the index.
+
+**A third answer status.** A plain answer-or-refuse design left students at a dead end. `clarify` asks which lecture they mean and offers clickable choices. If a student picks one and it still isn't there, it says so and suggests others instead of asking the same question again.
+
+**Plain text, not JSON, for answers.** Math-heavy answers contain LaTeX backslashes like `\lambda`, which broke the model's JSON and silently pushed those requests to the fallback provider. Answers now start with a `STATUS:` line followed by plain text.
+
+More on the failure handling in [Designing a RAG Assistant to Fail Honestly](/blog/rag-failing-honestly).
+
+## Results
+
+Retrieval is measured on a 32-question benchmark: concept questions, symbolic math, a PDF-only question, Hindi and Spanish questions, and two off-topic controls that are excluded from retrieval scoring. A hit means a chunk from the correct lecture or document is in the top 5.
+
+| Method | Hit@5 | MRR@10 | English / multilingual hit@5 |
+| --- | --- | --- | --- |
+| Keyword (BM25) | 0.73 | 0.46 | 0.85 / 0.00 |
+| Dense (Gemini embeddings) | 1.00 | 0.95 | 1.00 / 1.00 |
+| Hybrid, equal weights | 0.97 | 0.75 | 0.96 / 1.00 |
+| **Hybrid, keyword weight 0.25 (shipped)** | **1.00** | **0.89** | **1.00 / 1.00** |
+
+Median end-to-end latency is about 8 seconds. A repeated question is served from an in-memory cache in about a millisecond instead of about 6 seconds. Only questions without conversation context are cached, and answers produced while retrieval was degraded are never cached.
+
+The whole system runs on free tiers: Render for the API, Vercel for the UI, Neon for Postgres, and free Gemini and Groq quotas.
+
+## What broke along the way
+
+Getting the happy path working took about a day. Most of the work came after, when real questions, real quotas and real infrastructure got involved:
+
+- **The free embedding quota (1,000 texts a day) ran out mid-ingestion.** Loading became two-phase: text first, so keyword search works immediately, then vectors fill in over later runs, with a content-hash cache and a fail-fast on daily-quota errors.
+- **Every "about this lecture" question cited the OCW terms-of-use page.** A footer page in every PDF produced 23 junk chunks. It's now stripped at ingestion, and the loader deletes chunks that ingestion no longer produces.
+- **"Temporarily unavailable" after idle time.** Neon closes idle connections and the pool handed out a dead one. The fix was pool health checks, idle recycling, TCP keepalives and one retry, verified by killing a live connection mid-session.
+- **Thumbs-up returned "unknown request".** Feedback raced the background write of the query log. A short, bounded retry fixed it.
+
+## Limitations
+
+- **Retrieval is measured; answers aren't yet.** Validation checks that citation numbers point at real excerpts, not that the excerpt supports the sentence. There's no faithfulness or citation-accuracy evaluation yet.
+- **The benchmark is small.** 30 scored questions, 4 of them multilingual, with lecture-level gold labels. One question moves hit@5 by 0.03.
+- **One instance only.** The cache and rate limiter live in memory, which is right for a single free instance but not for several.
+- **Notation that is only on the board is invisible.** "Ucal" works because of conversation context and the lecture/time pin, not because the system can read the chalkboard.
+
+## What I'd do next
+
+- Stream answers so the 8-second median feels shorter.
+- Add answer-quality evaluation: faithfulness and citation accuracy.
+- Read board notation from video frames with OCR.
+- Move the cache and rate limits to Redis so the API can run on more than one instance.
+
+## Source
+
+The code, the benchmark and the evaluation script are on [GitHub](https://github.com/Saharan-Revat/LectureLens), and the [live demo](https://lecture-lens-delta.vercel.app) runs on a free plan that sleeps when idle, so the first question can take 30–60 seconds. Course content is © MIT OpenCourseWare, licensed CC BY-NC-SA 4.0. LectureLens is a non-commercial project.

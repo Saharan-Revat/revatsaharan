@@ -1,0 +1,115 @@
+---
+title: Equal-Weight Hybrid Search Made My Retrieval Worse
+description: Combining keyword and vector search is the standard advice for RAG. On a small benchmark for LectureLens, equal weights cut MRR from 0.95 to 0.75. Here is what I measured and what I shipped instead.
+date: 2026-12-11
+category: Retrieval
+featured: true
+---
+
+If you read about retrieval for RAG long enough, you run into the same recommendation: don't rely on vector search alone. Run keyword search too, merge the two result lists with Reciprocal Rank Fusion, and you get the best of both. Embeddings catch meaning, keywords catch exact terms.
+
+I started [LectureLens](/projects/lecturelens) with exactly that setup. It's a teaching assistant for MIT 18.06 Linear Algebra that answers questions from the course's lecture captions and PDFs, and cites the exact lecture moment or page. Before tuning anything, I wrote a small benchmark. It showed that the textbook setup was worse than vector search on its own.
+
+## The setup
+
+The course is 1,348 chunks: 1,068 from video captions (windows of about 220 words, each with a timestamp) and 280 from PDFs. Two retrievers run over it:
+
+- **Dense:** Gemini embeddings (768 dimensions), cosine similarity in pgvector.
+- **Keyword:** full-text search. The offline evaluation uses BM25 over the same chunks.
+
+Reciprocal Rank Fusion merges ranked lists by position, not by score. A document at rank `r` in a list contributes `w / (60 + r)`, and contributions from each list are added up:
+
+```python title="retrieval.py (simplified)"
+RRF_K = 60
+
+scores = {}
+for ranking, weight in rankings:
+    for rank, row in enumerate(ranking):
+        scores[row.id] = scores.get(row.id, 0) + weight / (RRF_K + rank + 1)
+top = sorted(scores, key=scores.get, reverse=True)[:k]
+```
+
+Standard hybrid search sets every weight to 1. That choice is the whole subject of this post.
+
+## The benchmark
+
+I wrote 32 questions of the kinds I expected students to ask:
+
+- 21 concept questions ("Why do we factor A into L times U?")
+- 4 with symbolic math, like `A^T A` or `det(A - lambda I) = 0`
+- 1 whose answer only exists in a PDF
+- 4 in Hindi or Spanish
+- 2 off-topic controls, which are excluded from retrieval scoring
+
+Each question is labeled with the lecture or document that answers it:
+
+```json title="eval/questions.jsonl"
+{"id": "q05", "lang": "en", "type": "concept", "q": "Why do we factor A into L times U?", "gold": ["L4"]}
+```
+
+Two metrics, both computed on the 30 in-scope questions:
+
+- **Hit@5:** is a chunk from the correct lecture or document anywhere in the top 5? This is "will the model see the right material at all".
+- **MRR@10:** the average of 1/rank of the first correct result. This is "how high up is it", which matters because the answer model reads the excerpts in order and only gets a handful.
+
+## The results
+
+<Figure
+  src="/blog/hybrid-search-weighting/retrieval-eval.svg"
+  alt="Bar chart of MRR@10 for four retrieval methods. Keyword BM25 0.46, dense 0.95, equal-weight hybrid 0.75, hybrid with keyword weight 0.25 0.89. Hit@5 is 0.73, 1.00, 0.97 and 1.00."
+  caption="MRR@10 as bars, hit@5 on the right. 30 in-scope questions; a hit means a chunk from the correct lecture or document is in the top 5."
+  width="prose"
+/>
+
+| Method | Hit@5 | MRR@10 | English / multilingual hit@5 |
+| --- | --- | --- | --- |
+| Keyword (BM25) | 0.73 | 0.46 | 0.85 / 0.00 |
+| Dense (Gemini embeddings) | 1.00 | 0.95 | 1.00 / 1.00 |
+| Hybrid, equal weights | 0.97 | 0.75 | 0.96 / 1.00 |
+| Hybrid, keyword weight 0.25 | 1.00 | 0.89 | 1.00 / 1.00 |
+
+Three things stand out.
+
+**Keyword search alone missed every multilingual question.** That's expected: the course is in English, so a Hindi question shares no words with it. Its English misses are more interesting: short definition questions like "What is the nullspace of a matrix?" and "What is the pseudoinverse of a matrix?" missed. I haven't traced every miss, but captions are transcribed speech, and a question built around one term gives keyword ranking very little to work with.
+
+**Dense search was nearly perfect on this set.** Every question had its source in the top 5, usually at rank 1.
+
+**Adding keyword search at equal weight made things worse.** Hit@5 dropped from 1.00 to 0.97, which is one question lost. MRR fell from 0.95 to 0.75. The right material was usually still there, but it had been pushed down the list.
+
+## Why equal weights hurt
+
+RRF only sees ranks. It has no idea how confident each retriever was. When keyword search is wrong, its rank-1 result still counts exactly as much as dense search's rank-1 result.
+
+So whenever the keyword retriever was confidently wrong, its top results got a strong boost and pushed the correct chunks down. Equal weights don't mean "use both signals". They mean "assume both are equally reliable", and on this data they weren't: one retriever had an MRR of 0.95, the other 0.46.
+
+## Why not just drop keyword search?
+
+Because there are questions embeddings handle badly that a student will definitely ask: exact references like "Problem 23", or a term that only appears verbatim in one document. Those are exactly what keyword search is good at.
+
+So instead of removing it, I made it a weaker vote. With a keyword weight of 0.25, a keyword-only result needs to rank much higher to beat a dense result. When keyword search finds something dense search ranks low too, the two votes still add up. The evaluation script compares equal weight, 0.5 and 0.25 side by side. 0.25 brought hit@5 back to 1.00 and MRR to 0.89, so that's what ships:
+
+```python title="retrieval.py"
+# Eval (scripts/eval_retrieval.py): equal-weight fusion hurt ranking (MRR 0.75 vs 0.95
+# dense-only); keyword at 0.25 keeps hit@5 = 1.00 and still catches exact terms.
+KEYWORD_WEIGHT = 0.25
+```
+
+There's one more detail in production. If the embedding API is down or out of quota, keyword search runs alone at full weight instead of the whole assistant failing. The weight only means something when there's another list to compare against.
+
+## What this benchmark doesn't prove
+
+I want to be careful about what 30 questions can support.
+
+- **It's small.** One question moves hit@5 by 0.03. The difference between 0.97 and 1.00 is a single miss.
+- **The shipped setting is still slightly worse than dense alone on this set** (MRR 0.89 vs 0.95). I'm trading a little ranking quality on these questions for robustness on exact-term lookups that the benchmark barely covers. That's a judgment call, and the honest next step is adding exact-reference questions so the benchmark can actually test it.
+- **Only 4 questions are multilingual.** In the live system, a rewrite step turns every question into an English search query before retrieval, so the 0% keyword score for raw Hindi and Spanish isn't what students see. The benchmark measures the retrievers on the raw question.
+- **Gold labels are coarse.** A hit means "some chunk from the right lecture", not "the chunk with the explanation".
+- **The offline keyword baseline is BM25,** while production uses Postgres full-text ranking. They're close but not the same thing.
+
+## What I'd take from this
+
+The fusion weight is a parameter like any other, and the default isn't neutral. It encodes an assumption that every retriever is equally good, and your data may disagree.
+
+The benchmark that caught this is small: 32 lines of JSON and a script under 100 lines. Without it, I would have shipped the textbook setup, and nothing would have looked broken. The right lecture would just have shown up lower in the list more often, and the answers would have been built on weaker excerpts.
+
+The code and the benchmark are [on GitHub](https://github.com/Saharan-Revat/LectureLens). The keyword baseline needs no API keys: `uv run python scripts/eval_retrieval.py`. Add `--dense` for the rest.

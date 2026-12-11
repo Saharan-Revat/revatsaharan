@@ -1,36 +1,15 @@
 import Link from "next/link";
+import { getBlogPosts } from "@/lib/blog";
 
-const articles = [
-  {
-    number: "01",
-    category: "Production AI",
-    title: "Why Your RAG System Works in a Demo but Fails in Production",
-    description:
-      "A retrieval pipeline can look reliable in development and behave very differently under production conditions.",
-    readingTime: "8 min read",
-    href: "/blog/rag-production",
-  },
-  {
-    number: "02",
-    category: "LLM Engineering",
-    title: "Structured Outputs Still Need Validation",
-    description:
-      "Getting valid JSON from an LLM doesn't mean your application received valid data.",
-    readingTime: "6 min read",
-    href: "/blog/structured-output-validation",
-  },
-  {
-    number: "03",
-    category: "AI Evaluation",
-    title: "Evaluation Starts Before You Pick a Metric",
-    description:
-      "What exactly are you measuring—and what failure are you actually trying to catch?",
-    readingTime: "7 min read",
-    href: "/blog/evaluation-before-metrics",
-  },
-];
+export async function SelectedWriting() {
+  const posts = await getBlogPosts();
+  const featured = posts.filter((post) => post.featured);
+  const articles = (featured.length > 0 ? featured : posts).slice(0, 3);
 
-export function SelectedWriting() {
+  if (articles.length === 0) {
+    return null;
+  }
+
   return (
     <section className="bg-[var(--surface)] px-6 py-28 sm:py-36">
       <div className="mx-auto max-w-[var(--content-width)]">
@@ -45,10 +24,10 @@ export function SelectedWriting() {
         </div>
 
         <div className="border-t border-[var(--border)]">
-          {articles.map((article) => (
+          {articles.map((article, index) => (
             <Link
-              key={article.href}
-              href={article.href}
+              key={article.slug}
+              href={`/blog/${article.slug}`}
               className="group block border-b border-[var(--border)]"
             >
               <article className="-mx-4 rounded-[var(--radius-sm)] px-4 py-10 transition-colors duration-200 group-hover:bg-[var(--surface-hover)] sm:py-12">
@@ -69,13 +48,13 @@ export function SelectedWriting() {
                     </p>
 
                     <p className="mt-6 text-sm text-[var(--subtle)]">
-                      {article.readingTime}
+                      {article.readingTimeMinutes} min read
                     </p>
                   </div>
 
                   <div className="flex items-start justify-between md:flex-col md:items-end">
                     <span className="font-mono text-xs text-[var(--subtle)]">
-                      {article.number}
+                      {String(index + 1).padStart(2, "0")}
                     </span>
 
                     <span
