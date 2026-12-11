@@ -46,7 +46,7 @@ function CodeBlock({
     return (
       <div className="mt-10 max-w-full">
         <div className="flex min-h-12 items-center justify-between gap-4 rounded-t-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-2">
-          <span className="min-w-0 truncate font-geist-mono text-xs text-[var(--muted)]">
+          <span className="min-w-0 truncate font-mono text-xs text-[var(--muted)]">
             {title}
           </span>
           <CopyCodeButton code={code} />
@@ -71,13 +71,13 @@ export const mdxComponents = {
   Callout,
   Figure,
   h1: (props: ComponentProps<"h1">) => (
-    <h1 className="font-geist mt-14 text-4xl font-semibold leading-[1.08] tracking-[-0.035em] sm:text-5xl" {...props} />
+    <h1 className="font-sans mt-14 text-4xl font-semibold leading-[1.08] tracking-[-0.035em] sm:text-5xl" {...props} />
   ),
   h2: (props: ComponentProps<"h2">) => (
-    <h2 className="font-geist mt-14 text-3xl font-semibold leading-[1.12] tracking-[-0.03em] sm:text-4xl" {...props} />
+    <h2 className="font-sans mt-14 text-3xl font-semibold leading-[1.12] tracking-[-0.03em] sm:text-4xl" {...props} />
   ),
   h3: (props: ComponentProps<"h3">) => (
-    <h3 className="font-geist mt-10 text-2xl font-semibold leading-[1.18] tracking-[-0.025em] sm:text-3xl" {...props} />
+    <h3 className="font-sans mt-10 text-2xl font-semibold leading-[1.18] tracking-[-0.025em] sm:text-3xl" {...props} />
   ),
   p: (props: ComponentProps<"p">) => (
     <p className="mt-7 text-lg leading-[1.8] sm:text-xl" {...props} />
@@ -118,11 +118,11 @@ export const mdxComponents = {
   ),
   table: (props: ComponentProps<"table">) => (
     <div className="mt-10 overflow-x-auto border border-[var(--border)]">
-      <table className="w-full min-w-[560px] border-collapse text-left text-base" {...props} />
+      <table className="w-full min-w-140 border-collapse text-left text-base" {...props} />
     </div>
   ),
   th: (props: ComponentProps<"th">) => (
-    <th className="font-geist border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3 font-medium" {...props} />
+    <th className="font-sans border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3 font-medium" {...props} />
   ),
   td: (props: ComponentProps<"td">) => (
     <td className="border-b border-[var(--border)] px-4 py-3 text-[var(--muted)]" {...props} />

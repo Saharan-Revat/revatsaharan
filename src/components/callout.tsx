@@ -31,11 +31,11 @@ export function Callout({
       }`}
     >
       {title ? (
-        <p className="font-geist mt-0 text-sm font-semibold text-[var(--foreground)]">
+        <p className="font-sans mt-0 text-sm font-semibold text-[var(--foreground)]">
           {title}
         </p>
       ) : (
-        <p className="font-geist mt-0 text-xs font-medium uppercase tracking-[0.14em] text-[var(--subtle)]">
+        <p className="font-sans mt-0 text-xs font-medium uppercase tracking-[0.14em] text-[var(--subtle)]">
           {typeLabels[type]}
         </p>
       )}

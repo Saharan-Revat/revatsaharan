@@ -18,7 +18,7 @@ export function Figure({ src, alt, caption }: FigureProps) {
         className="mx-auto h-auto w-full"
       />
       {caption ? (
-        <figcaption className="mx-auto mt-4 max-w-[var(--reading-width)] text-center font-geist text-sm leading-relaxed text-[var(--muted)]">
+        <figcaption className="mx-auto mt-4 max-w-[var(--reading-width)] text-center font-sans text-sm leading-relaxed text-[var(--muted)]">
           {caption}
         </figcaption>
       ) : null}
