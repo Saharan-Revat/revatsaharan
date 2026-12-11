@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     template: "%s | Revat Saharan",
   },
   description:
-    "AI Software Engineer building production-grade AI systems.",
+    "AI Software Engineer building AI systems and writing about the engineering decisions that make them work outside prototypes.",
 };
 
 export default function RootLayout({

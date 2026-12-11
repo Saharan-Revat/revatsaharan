@@ -18,8 +18,9 @@ export default function Home() {
             </h1>
 
             <p className="mx-auto mt-8 max-w-2xl text-lg leading-relaxed text-[var(--muted)] sm:text-xl">
-              I&apos;m Revat Saharan. I build production-grade AI systems and
-              write about the engineering decisions behind making them reliable.
+              I&apos;m Revat Saharan, an AI Software Engineer. I build AI systems
+              and write about the engineering decisions that make them work
+              reliably outside prototypes.
             </p>
 
             <div className="mt-10 flex items-center justify-center gap-8 text-base font-medium">
@@ -29,6 +30,8 @@ export default function Home() {
 
               <a
                 href="https://github.com/Saharan-Revat/"
+                target="_blank"
+                rel="noreferrer"
                 className="transition-opacity hover:opacity-60"
               >
                 GitHub ↗
